@@ -21,6 +21,14 @@ const color = (p) => ({ '--c': `var(--p${p.color})` });
 const by = (s, id) => s.players.find((p) => p.id === id);
 const chip = (p) => el('b.chip', { style: color(p) }, p.name);
 
+// Телефон в отделен прозорец на лаптопа, за да не трябва истински.
+const openPhone = () => window.open('/play', 'phone', 'width=400,height=780');
+
+function testing() {
+  return [el('p.rule', {}, 'Напиши си името в прозореца с телефона или сканирай кода. Играта тръгва сама.'),
+    el('div.row', {}, el('button.toggle', { onclick: openPhone }, 'Отвори телефона тук'), el('button.plain', { onclick: () => host('stopTest') }, 'Откажи теста'))];
+}
+
 function lobby(s) {
   const seats = Array.from({ length: s.maxPlayers }, (_, i) => {
     const p = s.players[i];
@@ -37,8 +45,9 @@ function lobby(s) {
     el('div.party', {},
       el('h1', {}, 'Кой ще рисува?'),
       el('ul.seats', {}, seats),
-      el('button.start', { disabled: missing > 0, onclick: () => { audio ||= new AudioContext(); host('start'); } },
+      s.test ? testing() : [el('button.start', { disabled: missing > 0, onclick: () => { audio ||= new AudioContext(); host('start'); } },
         missing > 0 ? (missing === 1 ? 'Чакаме още един играч' : `Чакаме още ${missing} играчи`) : 'Започни играта'),
+      el('button.toggle', { onclick: () => { audio ||= new AudioContext(); if (!s.players.length) openPhone(); host('test'); } }, 'Тест: играй сам с роботи')],
       el('p.note', { id: 'note', role: 'status' })));
 }
 
@@ -84,7 +93,7 @@ function reveal(s) {
 function gallery(s) {
   return el('section.gallery', {},
     el('div.row', {}, el('button.toggle', { onclick: () => { showGallery = false; render(state); } }, 'Към класирането'), el('button.start', { onclick: () => host('lobby') }, 'Нова игра')),
-    el('ul.frames', { style: { '--cols': Math.max(3, Math.ceil(s.gallery.length / 2)) } }, s.gallery.map((g) => {
+    el('ul.frames', { style: { '--cols': Math.max(4, Math.ceil(s.gallery.length / 2)) } }, s.gallery.map((g) => {
       const artist = by(s, g.artist);
       return el('li', { style: color(artist) }, picture(g.key, g.title), el('strong', {}, g.title), el('span', {}, 'Рисува ' + artist.name),
         g.best && el('small', {}, `Някой повярва, че е „${g.best}“`));
@@ -116,7 +125,7 @@ function render(s) {
   endsAt = s.left === null || s.paused ? null : performance.now() + s.left;
   if (s.phase !== 'final') showGallery = false;
   // Средата се прерисува само при нова сцена, иначе всяко натискане по телефоните би пускало анимациите отначало.
-  const key = s.phase === 'lobby' ? JSON.stringify(s.players) : [s.phase, s.round, s.drawing?.key, showGallery].join();
+  const key = s.phase === 'lobby' ? JSON.stringify([s.players, s.test]) : [s.phase, s.round, s.drawing?.key, showGallery].join();
   if (key !== shownKey) {
     shownKey = key;
     lastBeep = null;

@@ -4,6 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { Game } = require('./game');
 const { Prompts, parse } = require('./prompts');
+const { Bots, isBot } = require('./bots');
 const qr = require('./qr');
 
 const FILES = {
@@ -34,13 +35,14 @@ async function readJson(req) {
 }
 
 function createServer({ game, now = Date.now }) {
+  const bots = new Bots(game);
   const listeners = new Map(); // връзка → id на играча, null за общия екран
-  const send = (res, id) => res.write(`data: ${JSON.stringify({ ...game.view(now(), id), join: id === null ? server.joinUrl : undefined })}\n\n`);
+  const send = (res, id) => res.write(`data: ${JSON.stringify({ ...game.view(now(), id), join: id === null ? server.joinUrl : undefined, test: bots.waiting })}\n\n`);
   const broadcast = () => { for (const [res, id] of listeners) send(res, id); };
-  const online = (id) => [...listeners.values()].includes(id);
+  const online = (id) => isBot(id) || [...listeners.values()].includes(id);
 
   const actions = {
-    join: (b) => { game.join(b.id, b.name, online); },
+    join: (b) => { game.join(b.id, b.name, online); bots.joined(now()); },
     leave: (b) => game.leave(b.id),
     stroke: (b) => game.stroke(b.id, b),
     done: (b) => game.finish(b.id, now()),
@@ -51,9 +53,11 @@ function createServer({ game, now = Date.now }) {
   // Управлението на играта е само от лаптопа, на който върви.
   const hostActions = {
     start: () => game.start(now()),
+    test: () => bots.open(now()),
+    stopTest: () => bots.clear(),
     kick: (b) => game.kick(b.color),
     pause: () => game.togglePause(now()),
-    lobby: () => game.reset(),
+    lobby: () => { game.reset(); bots.clear(); },
   };
 
   const server = http.createServer(async (req, res) => {
@@ -68,7 +72,7 @@ function createServer({ game, now = Date.now }) {
         if (!url.pathname.startsWith('/api/') || !Object.hasOwn(table, name)) return reply(404, 'text/plain', '');
         if (host && !isLocal(req)) return json(403, { error: 'Това се прави от лаптопа.' });
         const body = await readJson(req);
-        if (!host && !/^[\w-]{16,64}$/.test(body.id || '')) throw new Error('Липсва играч.');
+        if (!host && (!/^[\w-]{16,64}$/.test(body.id || '') || isBot(body.id))) throw new Error('Липсва играч.');
         table[name](body);
         // Щрихите не се показват на никого, докато се рисува.
         if (name !== 'stroke') broadcast();
@@ -96,7 +100,10 @@ function createServer({ game, now = Date.now }) {
     reply(200, file[1], fs.readFileSync(path.join(PUBLIC, file[0])));
   });
 
-  const timer = setInterval(() => { if (game.tick(now())) broadcast(); }, 150);
+  const timer = setInterval(() => {
+    const acted = bots.tick(now());
+    if (game.tick(now()) || acted) broadcast();
+  }, 150);
   const beat = setInterval(() => { for (const res of listeners.keys()) res.write(': \n\n'); }, 20_000);
   server.on('close', () => { clearInterval(timer); clearInterval(beat); });
   return server;

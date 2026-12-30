@@ -170,3 +170,28 @@ test('темите са без повторения и стигат за няк�
   assert.equal(first.filter((x) => x.room).length, 2);
   for (let i = 0; i < 40; i++) assert.equal(p.pickGame(12).length, 12);
 });
+
+const { Bots } = require('../bots');
+test('тест: един човек играе цяла кратка игра с роботи', () => {
+  const g = make(0), bots = new Bots(g);
+  let now = 0;
+  bots.open(now);
+  assert.equal(g.phase, 'lobby');
+  g.join(id(0), 'Сам'); bots.joined(now);
+  assert.equal(g.players.length, 4);
+  for (; now < 900_000 && g.phase !== 'final'; now += 150) {
+    bots.tick(now); g.tick(now);
+    if (g.phase === 'draw' && !g.drawings[id(0)].length) line(g, 0);
+  }
+  assert.equal(g.phase, 'final');
+  assert.equal(g.history.length, 4);
+  assert.ok(g.history.every((h) => Object.keys(h.titles).filter((p) => p !== 'p0').length >= 2));
+  g.reset(); bots.clear();
+  assert.deepEqual(g.players.map((p) => p.name), ['Сам']);
+});
+test('отказан тест не оставя роботи и не пуска играта', () => {
+  const g = make(0), bots = new Bots(g);
+  bots.open(0); bots.clear();
+  g.join(id(0), 'Сам'); bots.joined(0);
+  assert.deepEqual([g.phase, g.players.length], ['lobby', 1]);
+});

@@ -110,11 +110,11 @@ class Game {
     if (p) this.leave(p.id);
   }
 
-  start(now) {
+  start(now, rounds = roundsFor(this.players.length)) {
     if (this.phase !== 'lobby') return;
     if (this.players.length < MIN_PLAYERS) throw new Error(`Нужни са поне ${MIN_PLAYERS} играчи.`);
     this.reset();
-    this.rounds = roundsFor(this.players.length);
+    this.rounds = rounds;
     this.set = this.source.pickGame(this.players.length * this.rounds);
     for (const p of this.players) this.scores[publicId(p)] = 0;
     this.enter('intro', now);
