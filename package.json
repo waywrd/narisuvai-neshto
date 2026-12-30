@@ -1,0 +1,9 @@
+{
+  "name": "narisuvai-neshto",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
