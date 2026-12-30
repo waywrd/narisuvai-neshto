@@ -1,4 +1,4 @@
-import { el, post, connect, points, INKS, paper, paintStroke } from '/common.js';
+import { el, post, connect, points, INKS, paper, paintStroke, picture } from '/common.js';
 
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* частен режим */ } } };
@@ -99,17 +99,21 @@ function drawingPad(s) {
 const message = (title, text, ...more) => el('section.message', {}, el('h1', {}, title), text && el('p', {}, text), ...more);
 const nextButton = (s) => el('button.big', { disabled: s.me.ready, onclick: () => send('next') }, s.me.ready ? 'Чакаме другите' : 'Напред');
 
+const artistName = (s) => s.players.find((p) => p.id === s.drawing.artist).name;
+
 function titleForm(s) {
   const input = el('input', { id: 'title', maxLength: 40, autocomplete: 'off', enterKeyHint: 'send' });
   return el('form.answer', { onsubmit: (e) => { e.preventDefault(); send('title', { value: input.value }); } },
     s.me.hit && el('p.lucky', { role: 'status' }, 'Улучи истинското заглавие! 4 точки за теб. Не се издавай.'),
-    el('h1', {}, s.me.hit ? 'Сега измисли фалшиво' : 'Как се казва рисунката?'),
-    el('label.hint', { htmlFor: 'title' }, s.me.hit ? 'Излъжи останалите.' : 'Измисли заглавие, на което другите ще повярват.'),
+    el('p.whose', {}, `Това нарисува ${artistName(s)}`),
+    picture(s.drawing.key, `Рисунката на ${artistName(s)}`),
+    el('h1', {}, s.me.hit ? 'Сега измисли фалшиво' : 'Измисли фалшиво заглавие'),
+    el('label.hint', { htmlFor: 'title' }, s.me.hit ? 'Излъжи останалите.' : 'Такова, че другите да повярват, че е истинското.'),
     input, el('button.big', {}, 'Изпрати'));
 }
 
 function choices(s) {
-  return el('section.answer', {}, el('h1', {}, 'Кое е истинското?'),
+  return el('section.answer', {}, el('p.whose', {}, `Това нарисува ${artistName(s)}`), el('h1', {}, 'Кое е истинското?'),
     el('div.stack', {}, s.choices.map((text, i) => el('button.choice', { type: 'button', disabled: i === s.me.own, onclick: () => send('pick', { value: i }) },
       text, i === s.me.own && el('small', {}, 'Това е твоето')))));
 }
@@ -119,9 +123,9 @@ function view(s) {
   const me = s.players.find((p) => p.id === s.me.id);
   if (s.phase === 'lobby') return message(`Вътре си, ${s.me.name}!`, 'Гледай общия екран. Играта се пуска от лаптопа.', el('button.plain', { onclick: () => send('leave') }, 'Излез'));
   if (s.phase === 'intro') return message('Приготви пръста', 'Правилата са на общия екран. Темата ти ще е тайна, затова не показвай телефона.', nextButton(s));
-  if (s.phase === 'draw') return s.me.done ? message('Готово', 'Чакаме другите художници.') : drawingPad(s);
+  if (s.phase === 'draw') return s.me.done ? message('Готово', 'Чакаме другите. После гледаме рисунките една по една. За твоята не пишеш нищо.') : drawingPad(s);
   if (s.phase === 'title' || s.phase === 'pick') {
-    if (s.me.artist) return message('Това е твоята рисунка', 'Мълчи и не се смей.');
+    if (s.me.artist) return message('Сега е твоята рисунка', `Темата ти беше „${s.me.prompt}“. Ти не пишеш и не избираш, другите се опитват да я познаят.`);
   }
   if (s.phase === 'title') return s.me.title ? message('Изпратено', `Твоето заглавие е „${s.me.title}“. Чакаме другите.`) : titleForm(s);
   if (s.phase === 'pick') {

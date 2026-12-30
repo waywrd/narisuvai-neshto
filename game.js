@@ -313,6 +313,7 @@ class Game {
       v.me = { id: pid, name: me.name, color: me.color, ready: this.ready.has(id) };
       if (this.phase === 'draw') Object.assign(v.me, { prompt: tidy(this.prompts[id]?.draw), done: this.done.has(id) });
       if (c) Object.assign(v.me, { artist: c.artist === pid, hit: c.hits.includes(pid), title: c.titles[pid] || null });
+      if (c?.artist === pid) v.me.prompt = tidy(c.prompt.draw);
       if (this.phase === 'pick') Object.assign(v.me, { own: c.choices.findIndex((x) => x.by === pid), picked: c.picks[pid] ?? null });
     }
     return v;

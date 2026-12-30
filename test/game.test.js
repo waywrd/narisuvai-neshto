@@ -195,3 +195,15 @@ test('отказан тест не оставя роботи и не пуска 
   g.join(id(0), 'Сам'); bots.joined(0);
   assert.deepEqual([g.phase, g.players.length], ['lobby', 1]);
 });
+
+test('рисуващият вижда само своята тема и не се чака от него нищо', () => {
+  const g = toTitles(3), a = artistOf(g);
+  const v = g.view(0, id(a)).me;
+  assert.equal(v.artist, true);
+  assert.equal(v.prompt.toLowerCase(), g.current.prompt.draw.toLowerCase());
+  assert.ok(others(g).every((i) => !g.view(0, id(i)).me.prompt));
+  others(g).forEach((i, n) => g.title(id(i), WORDS[n], 0));
+  assert.equal(g.phase, 'pick');
+  others(g).forEach((i) => g.pick(id(i), indexOf(g, 'real'), 0));
+  assert.equal(g.phase, 'reveal');
+});

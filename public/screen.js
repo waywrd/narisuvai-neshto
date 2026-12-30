@@ -67,7 +67,7 @@ const stage = (s, ...side) => el('section.stage', {}, picture(s.drawing.key, 'Р
 
 function title(s) {
   return stage(s, el('p.roundno', {}, `Рисува ${by(s, s.drawing.artist).name}`), el('h1', {}, 'Какво е това?'),
-    el('p.rule', {}, 'Напишете на телефона заглавие, на което другите ще повярват.'));
+    el('p.rule', {}, `Всички освен ${by(s, s.drawing.artist).name} пишат фалшиво заглавие на телефона си.`));
 }
 
 function pick(s) {
